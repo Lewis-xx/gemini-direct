@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="camera_cache" path="camera/" />
+    <cache-path name="audio_cache" path="audio/" />
+    <files-path name="media_files" path="media/" />
+    <files-path name="updates" path="updates/" />
+</paths>

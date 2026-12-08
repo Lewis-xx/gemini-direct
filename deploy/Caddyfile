@@ -1,0 +1,12 @@
+{$DOMAIN} {
+    encode gzip
+
+    # SSE 流式响应必须关闭缓冲，确保中国大陆移动网络逐字实时到达
+    reverse_proxy gateway:8000 {
+        flush_interval -1
+        transport http {
+            read_timeout 10m
+            write_timeout 10m
+        }
+    }
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Iconic Gemini four-pointed concave sparkle star centered in adaptive safe zone -->
+    <path
+        android:pathData="M54,23 C54,40.12 67.88,54 85,54 C67.88,54 54,67.88 54,85 C54,67.88 40.12,54 23,54 C40.12,54 54,40.12 54,23 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="23"
+                android:startY="23"
+                android:endX="85"
+                android:endY="85"
+                android:type="linear">
+                <item android:color="#1BA1E3" android:offset="0.0" />
+                <item android:color="#4285F4" android:offset="0.32" />
+                <item android:color="#8B6CE8" android:offset="0.68" />
+                <item android:color="#D96570" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

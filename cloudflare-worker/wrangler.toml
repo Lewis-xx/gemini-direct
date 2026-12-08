@@ -1,0 +1,28 @@
+name = "gemini-direct-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-04"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
+[vars]
+REGION_LABEL = "cloudflare-edge"
+GLOBAL_DAILY_TOKEN_CAP = "10000000"
+MAX_UPLOAD_MB = "20"
+SSE_PING_INTERVAL_SEC = "15"
+DEFAULT_TRANSCRIBE_MODEL = "gemini-2.5-flash"
+DEFAULT_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+DEFAULT_TTS_VOICE = "Kore"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gemini-direct-db"
+database_id = "e6392a9f-e63a-406e-aa79-6cba2fe5c1da"
+
+# （可选）如需直接在 /admin 页面上传 APK 文件，可绑定一个免费 R2 存储桶：
+# [[r2_buckets]]
+# binding = "UPDATES_BUCKET"
+# bucket_name = "gemini-direct-updates"

@@ -1,0 +1,15 @@
+{
+  "name": "gemini-direct-cf-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply gemini-direct-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply gemini-direct-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^3.99.0"
+  }
+}

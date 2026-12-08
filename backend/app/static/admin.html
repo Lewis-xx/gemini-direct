@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Direct 管理后台</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+    .badge {
+      font-size: 12px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(59,130,246,.2); color: #93c5fd; font-weight: 500;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 16px; color: #e2e8f0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    input, textarea, select {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px;
+      font-size: 14px; font-family: inherit;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; min-height: 140px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    button {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 15px; font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    button.danger { background: var(--danger); }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 500; }
+    .pill-ok { color: var(--success); font-weight: 600; }
+    .pill-off { color: var(--danger); font-weight: 600; }
+    .secret-box {
+      background: rgba(34,197,94,.12); border: 1px solid var(--success);
+      border-radius: 10px; padding: 14px; margin-bottom: 16px;
+    }
+    .secret-code {
+      font-family: ui-monospace, monospace; font-size: 15px; word-break: break-all;
+      background: #0f172a; padding: 10px; border-radius: 6px; margin: 8px 0;
+    }
+    .hidden { display: none !important; }
+    .login-box { max-width: 400px; margin: 100px auto; }
+    .toast {
+      position: fixed; right: 16px; bottom: 16px; background: #0ea5e9; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+      z-index: 999;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="container login-box">
+    <div class="card">
+      <h2>Gemini Direct 管理后台登录</h2>
+      <p class="muted">请输入服务器 .env 中配置的 ADMIN_SECRET</p>
+      <div style="margin: 14px 0;">
+        <label for="secretInput">管理员密码</label>
+        <input id="secretInput" type="password" placeholder="ADMIN_SECRET" />
+      </div>
+      <button style="width:100%;" onclick="login()">登录</button>
+    </div>
+  </div>
+
+  <div id="appView" class="container hidden">
+    <header>
+      <h1>
+        Gemini Direct 控制台
+        <span id="regionBadge" class="badge">overseas</span>
+        <span id="modeBadge" class="badge">ai_studio</span>
+      </h1>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" onclick="loadOverview()">刷新数据</button>
+        <button class="secondary" onclick="logout()">退出登录</button>
+      </div>
+    </header>
+
+    <div class="grid" id="statsGrid"></div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('tokens', this)">亲友口令与额度</button>
+      <button class="tab" onclick="switchTab('config', this)">模型与备用线路</button>
+      <button class="tab" onclick="switchTab('releases', this)">APK 版本发布</button>
+    </div>
+
+    <!-- Tab 1: Tokens -->
+    <section id="tab-tokens">
+      <div id="newTokenBanner" class="secret-box hidden">
+        <strong>新口令已生成（仅展示这一次，请立即复制发给亲友）：</strong>
+        <div id="newTokenValue" class="secret-code"></div>
+        <button class="small" onclick="copyNewToken()">复制口令</button>
+        <button class="small secondary" onclick="document.getElementById('newTokenBanner').classList.add('hidden')">关闭提示</button>
+      </div>
+
+      <div class="card">
+        <h2>生成新的亲友访问口令</h2>
+        <div class="row">
+          <div><label>备注名称</label><input id="tkName" placeholder="例如：张三 / 自用主手机" /></div>
+          <div><label>每日 Token 上限</label><input id="tkDaily" type="number" value="200000" /></div>
+          <div><label>每月 Token 上限</label><input id="tkMonthly" type="number" value="3000000" /></div>
+          <div><label>每日生图上限</label><input id="tkImages" type="number" value="20" /></div>
+          <div><label>每分钟请求上限 (RPM)</label><input id="tkRpm" type="number" value="30" /></div>
+        </div>
+        <button onclick="createToken()">生成专属口令</button>
+      </div>
+
+      <div class="card">
+        <h2>已发放口令列表</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>备注</th><th>前缀</th><th>状态</th>
+                <th>今日 Token / 上限</th><th>今日生图 / 上限</th><th>本月 Token</th><th>最近使用</th><th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tokensTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Config -->
+    <section id="tab-config" class="hidden">
+      <div class="card">
+        <h2>全局保护与音频模型</h2>
+        <div class="row">
+          <div><label>全局每日 Token 熔断上限</label><input id="cfgGlobalCap" type="number" /></div>
+          <div><label>语音转写模型 (Transcribe)</label><input id="cfgTranscribeModel" /></div>
+          <div><label>后端 TTS 模型</label><input id="cfgTtsModel" /></div>
+          <div><label>后端 TTS 默认音色</label><input id="cfgTtsVoice" /></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>可用模型列表 (JSON，App 启动时自动同步)</h2>
+        <textarea id="cfgModels"></textarea>
+      </div>
+      <div class="card">
+        <h2>主/备线路列表 (JSON，格式：[{"name":"东京主线","base_url":"https://...","priority":1}])</h2>
+        <textarea id="cfgEndpoints" style="min-height:100px;"></textarea>
+        <div style="margin-top:12px;">
+          <button onclick="saveConfig()">保存全局配置</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Releases -->
+    <section id="tab-releases" class="hidden">
+      <div class="card">
+        <h2>发布新版 Android APK</h2>
+        <div class="row">
+          <div>
+            <label>上传 APK 文件（可选，上传后自动填入下方 URL 和 SHA256）</label>
+            <input id="apkFileInput" type="file" accept=".apk" onchange="uploadApk()" />
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Version Code (递增整数)</label><input id="relCode" type="number" value="1" /></div>
+          <div><label>Version Name (如 1.0.0)</label><input id="relName" placeholder="1.0.0" /></div>
+          <div><label>APK 下载地址（相对路径或完整 URL）</label><input id="relUrl" placeholder="/v1/updates/gemini-direct-1.0.0.apk" /></div>
+          <div><label>SHA-256（可选）</label><input id="relSha" /></div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label>更新日志 (Changelog)</label>
+          <textarea id="relChangelog" style="min-height:80px;" placeholder="1. 新增功能...\n2. 修复问题..."></textarea>
+        </div>
+        <button onclick="createRelease()">发布版本</button>
+      </div>
+
+      <div class="card">
+        <h2>历史版本</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>版本名</th><th>下载地址</th><th>更新说明</th><th>发布时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="releasesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    let currentData = null;
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.background = isErr ? '#ef4444' : '#0ea5e9';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
+        ...opts
+      });
+      if (res.status === 401) {
+        document.getElementById('appView').classList.add('hidden');
+        document.getElementById('loginView').classList.remove('hidden');
+        throw new Error('请先登录');
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || '请求失败');
+      return data;
+    }
+
+    async function login() {
+      const secret = document.getElementById('secretInput').value.trim();
+      if (!secret) return showToast('请输入密码', true);
+      try {
+        await api('/admin/api/login', { method: 'POST', body: JSON.stringify({ secret }) });
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        await loadOverview();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function logout() {
+      await fetch('/admin/api/logout', { method: 'POST', credentials: 'same-origin' });
+      location.reload();
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString('zh-CN'); }
+
+    async function loadOverview() {
+      try {
+        const d = await api('/admin/api/overview');
+        currentData = d;
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('regionBadge').textContent = d.region;
+        document.getElementById('modeBadge').textContent = d.upstream_mode;
+
+        const s = d.stats;
+        document.getElementById('statsGrid').innerHTML = `
+          <div class="stat"><div class="stat-label">今日总 Token</div><div class="stat-value">${fmtNum(s.today_tokens)}</div></div>
+          <div class="stat"><div class="stat-label">今日请求数</div><div class="stat-value">${fmtNum(s.today_requests)}</div></div>
+          <div class="stat"><div class="stat-label">今日生图数</div><div class="stat-value">${fmtNum(s.today_images)}</div></div>
+          <div class="stat"><div class="stat-label">本月总 Token</div><div class="stat-value">${fmtNum(s.month_tokens)}</div></div>
+          <div class="stat"><div class="stat-label">活跃亲友口令</div><div class="stat-value">${s.active_tokens} / ${s.total_tokens}</div></div>
+        `;
+
+        renderTokens(d.tokens);
+        renderConfig(d.config);
+        renderReleases(d.releases);
+      } catch (e) {
+        if (e.message !== '请先登录') showToast(e.message, true);
+      }
+    }
+
+    function renderTokens(tokens) {
+      const tb = document.getElementById('tokensTable');
+      tb.innerHTML = tokens.map(t => `
+        <tr>
+          <td>${t.id}</td>
+          <td>${escapeHtml(t.name)}</td>
+          <td><code>${escapeHtml(t.token_prefix)}...</code></td>
+          <td>${t.is_active ? '<span class="pill-ok">启用</span>' : '<span class="pill-off">停用</span>'}</td>
+          <td>${fmtNum(t.today_tokens)} / ${fmtNum(t.daily_token_limit)}</td>
+          <td>${fmtNum(t.today_images)} / ${fmtNum(t.daily_image_limit)}</td>
+          <td>${fmtNum(t.month_tokens)} / ${fmtNum(t.monthly_token_limit)}</td>
+          <td class="muted">${t.last_used_at ? t.last_used_at.slice(0, 19).replace('T', ' ') : '-'}</td>
+          <td>
+            <button class="small secondary" onclick="toggleToken(${t.id}, ${!t.is_active})">${t.is_active ? '停用' : '启用'}</button>
+            <button class="small danger" onclick="deleteToken(${t.id})">删除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderConfig(cfg) {
+      document.getElementById('cfgGlobalCap').value = cfg.global_daily_token_cap ?? 10000000;
+      document.getElementById('cfgTranscribeModel').value = cfg.transcribe_model ?? 'gemini-2.5-flash';
+      document.getElementById('cfgTtsModel').value = cfg.tts_model ?? 'gemini-2.5-flash-preview-tts';
+      document.getElementById('cfgTtsVoice').value = cfg.tts_voice ?? 'Kore';
+      document.getElementById('cfgModels').value = JSON.stringify(cfg.models || [], null, 2);
+      document.getElementById('cfgEndpoints').value = JSON.stringify(cfg.endpoints || [], null, 2);
+    }
+
+    function renderReleases(releases) {
+      const tb = document.getElementById('releasesTable');
+      tb.innerHTML = releases.map(r => `
+        <tr>
+          <td>${r.version_code}</td>
+          <td>${escapeHtml(r.version_name)}</td>
+          <td><code>${escapeHtml(r.apk_url)}</code></td>
+          <td>${escapeHtml((r.changelog || '').slice(0, 60))}</td>
+          <td class="muted">${(r.created_at || '').slice(0, 19).replace('T', ' ')}</td>
+          <td><button class="small danger" onclick="deleteRelease(${r.id})">删除</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function createToken() {
+      try {
+        const body = {
+          name: document.getElementById('tkName').value.trim(),
+          daily_token_limit: Number(document.getElementById('tkDaily').value),
+          monthly_token_limit: Number(document.getElementById('tkMonthly').value),
+          daily_image_limit: Number(document.getElementById('tkImages').value),
+          rpm_limit: Number(document.getElementById('tkRpm').value),
+        };
+        if (!body.name) return showToast('请填写备注名称', true);
+        const created = await api('/admin/api/tokens', { method: 'POST', body: JSON.stringify(body) });
+        document.getElementById('newTokenValue').textContent = created.raw_token;
+        document.getElementById('newTokenBanner').classList.remove('hidden');
+        document.getElementById('tkName').value = '';
+        showToast('口令已生成');
+        await loadOverview();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    function copyNewToken() {
+      const v = document.getElementById('newTokenValue').textContent;
+      navigator.clipboard.writeText(v).then(() => showToast('已复制到剪贴板'));
+    }
+
+    async function toggleToken(id, active) {
+      try {
+        await api(`/admin/api/tokens/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: active }) });
+        showToast(active ? '已启用' : '已停用');
+        await loadOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function deleteToken(id) {
+      if (!confirm('确认删除该口令及其统计记录？')) return;
+      try {
+        await api(`/admin/api/tokens/${id}`, { method: 'DELETE' });
+        showToast('已删除');
+        await loadOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function saveConfig() {
+      try {
+        const models = JSON.parse(document.getElementById('cfgModels').value);
+        const endpoints = JSON.parse(document.getElementById('cfgEndpoints').value);
+        const body = {
+          models,
+          endpoints,
+          global_daily_token_cap: Number(document.getElementById('cfgGlobalCap').value),
+          transcribe_model: document.getElementById('cfgTranscribeModel').value.trim(),
+          tts_model: document.getElementById('cfgTtsModel').value.trim(),
+          tts_voice: document.getElementById('cfgTtsVoice').value.trim(),
+        };
+        await api('/admin/api/config', { method: 'PUT', body: JSON.stringify(body) });
+        showToast('全局配置已保存');
+        await loadOverview();
+      } catch (e) {
+        showToast('配置格式或保存出错：' + e.message, true);
+      }
+    }
+
+    async function uploadApk() {
+      const file = document.getElementById('apkFileInput').files[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append('file', file);
+      showToast('正在上传 APK...');
+      try {
+        const res = await fetch('/admin/api/releases/upload', { method: 'POST', credentials: 'same-origin', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || '上传失败');
+        document.getElementById('relUrl').value = data.apk_url;
+        document.getElementById('relSha').value = data.sha256;
+        showToast('APK 上传成功，请填写版本号并点击发布');
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function createRelease() {
+      try {
+        const body = {
+          version_code: Number(document.getElementById('relCode').value),
+          version_name: document.getElementById('relName').value.trim(),
+          apk_url: document.getElementById('relUrl').value.trim(),
+          sha256: document.getElementById('relSha').value.trim(),
+          changelog: document.getElementById('relChangelog').value.trim(),
+          force_update: false,
+        };
+        if (!body.version_name || !body.apk_url) return showToast('请填写版本名和下载地址', true);
+        await api('/admin/api/releases', { method: 'POST', body: JSON.stringify(body) });
+        showToast('新版本已发布');
+        await loadOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function deleteRelease(id) {
+      if (!confirm('确认删除该版本记录？')) return;
+      try {
+        await api(`/admin/api/releases/${id}`, { method: 'DELETE' });
+        showToast('已删除');
+        await loadOverview();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    document.getElementById('secretInput').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+    loadOverview();
+  </script>
+</body>
+</html>

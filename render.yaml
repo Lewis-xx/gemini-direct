@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: gemini-direct-gateway
+    runtime: docker
+    region: oregon
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /v1/health
+    envVars:
+      - key: REGION_LABEL
+        value: us-oregon
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ADMIN_SECRET
+        sync: false
+      - key: STATIC_TOKENS
+        sync: false
+      - key: GLOBAL_DAILY_TOKEN_CAP
+        value: "10000000"
+      - key: MAX_UPLOAD_MB
+        value: "25"
