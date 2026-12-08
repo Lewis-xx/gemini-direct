@@ -130,10 +130,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private var streamJob: Job? = null
     private var amplitudeJob: Job? = null
+    private var restoredTogglePrefs = false
 
     init {
         viewModelScope.launch {
             settingsStore.settingsFlow.collect { s ->
+                if (!restoredTogglePrefs) {
+                    restoredTogglePrefs = true
+                    val isImgModel = s.cachedModels
+                        .firstOrNull { it.id == s.rememberedModelId }?.supportsImageGen == true
+                    _uiState.update {
+                        it.copy(
+                            enableSearch = s.rememberedSearchEnabled,
+                            selectedModelId = s.rememberedModelId,
+                            enableImageGen = isImgModel
+                        )
+                    }
+                }
                 if (s.isConfigured && _uiState.value.quota == null && !_uiState.value.isRefreshingBootstrap) {
                     refreshBootstrap(silent = true)
                 }
@@ -156,14 +169,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 enableImageGen = model.supportsImageGen
             )
         }
-        val cid = _activeConversationId.value
-        if (cid != null) {
-            viewModelScope.launch { db.conversationDao().updateModel(cid, model.id) }
+        viewModelScope.launch {
+            settingsStore.setRememberedModelId(model.id)
+            val cid = _activeConversationId.value
+            if (cid != null) {
+                db.conversationDao().updateModel(cid, model.id)
+            }
         }
     }
 
     fun toggleSearch() {
-        _uiState.update { it.copy(enableSearch = !it.enableSearch) }
+        val next = !_uiState.value.enableSearch
+        _uiState.update { it.copy(enableSearch = next) }
+        viewModelScope.launch {
+            settingsStore.setRememberedSearchEnabled(next)
+        }
     }
 
     fun toggleImageGen() {
@@ -186,16 +206,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         stopGeneration()
         _activeConversationId.value = null
         val chosen = preset ?: _uiState.value.activeAssistant
-        val defaultModel = chosen?.defaultModel
-            ?: userSettings.value.cachedModels.firstOrNull { it.isDefault }?.id
-            ?: "gemini-2.5-flash"
-        val isImgModel = userSettings.value.cachedModels
+        val s = userSettings.value
+        val defaultModel = preset?.defaultModel
+            ?: s.rememberedModelId.ifBlank {
+                s.cachedModels.firstOrNull { it.isDefault }?.id ?: "google/gemini-4-neon"
+            }
+        val isImgModel = s.cachedModels
             .firstOrNull { it.id == defaultModel }?.supportsImageGen == true
+        val searchState = if (preset != null) {
+            preset.defaultSearchEnabled
+        } else {
+            s.rememberedSearchEnabled
+        }
         _uiState.update {
             it.copy(
                 activeAssistant = chosen,
                 selectedModelId = defaultModel,
-                enableSearch = chosen?.defaultSearchEnabled ?: false,
+                enableSearch = searchState,
                 enableImageGen = isImgModel,
                 pendingAttachments = emptyList()
             )

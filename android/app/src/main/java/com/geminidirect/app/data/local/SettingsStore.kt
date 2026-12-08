@@ -3,6 +3,7 @@ package com.geminidirect.app.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -23,7 +24,9 @@ data class UserSettings(
     val cachedModels: List<ModelInfo> = DEFAULT_LOCAL_MODELS,
     val ttsMode: String = "system", // "system" | "backend"
     val voiceInputMode: String = "transcribe", // "transcribe" | "direct_audio"
-    val darkMode: String = "system" // "system" | "light" | "dark"
+    val darkMode: String = "system", // "system" | "light" | "dark"
+    val rememberedSearchEnabled: Boolean = false,
+    val rememberedModelId: String = "google/gemini-4-neon"
 ) {
     val isConfigured: Boolean
         get() = primaryServerUrl.isNotBlank() && accessToken.isNotBlank()
@@ -143,6 +146,8 @@ class SettingsStore(private val context: Context) {
         val TTS_MODE = stringPreferencesKey("tts_mode")
         val VOICE_INPUT_MODE = stringPreferencesKey("voice_input_mode")
         val DARK_MODE = stringPreferencesKey("dark_mode")
+        val REMEMBERED_SEARCH = booleanPreferencesKey("remembered_search_enabled")
+        val REMEMBERED_MODEL = stringPreferencesKey("remembered_model_id")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -162,7 +167,9 @@ class SettingsStore(private val context: Context) {
             cachedModels = models,
             ttsMode = prefs[Keys.TTS_MODE] ?: "system",
             voiceInputMode = prefs[Keys.VOICE_INPUT_MODE] ?: "transcribe",
-            darkMode = prefs[Keys.DARK_MODE] ?: "system"
+            darkMode = prefs[Keys.DARK_MODE] ?: "system",
+            rememberedSearchEnabled = prefs[Keys.REMEMBERED_SEARCH] ?: false,
+            rememberedModelId = prefs[Keys.REMEMBERED_MODEL] ?: "google/gemini-4-neon"
         )
     }
 
@@ -206,5 +213,13 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setDarkMode(mode: String) {
         context.dataStore.edit { it[Keys.DARK_MODE] = mode }
+    }
+
+    suspend fun setRememberedSearchEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.REMEMBERED_SEARCH] = enabled }
+    }
+
+    suspend fun setRememberedModelId(modelId: String) {
+        context.dataStore.edit { it[Keys.REMEMBERED_MODEL] = modelId }
     }
 }

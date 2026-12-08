@@ -171,8 +171,8 @@ class GeminiGateway:
         }
         if req.temperature is not None:
             payload["temperature"] = req.temperature
-        if req.max_output_tokens is not None:
-            payload["max_tokens"] = req.max_output_tokens
+        # Cap default max_tokens to 8192 so small OpenRouter balances ($5) don't fail upfront cost reservation
+        payload["max_tokens"] = req.max_output_tokens if req.max_output_tokens is not None else 8192
         if want_image:
             payload["modalities"] = ["image", "text"]
         if req.enable_search and supports_search and not want_image:
